@@ -78,6 +78,29 @@ it does not wait indefinitely for a stalled host.
 Projects should migrate relevant diagnostic producers to the shared macros;
 binary protocol output must use the packet API, not the text macros.
 
+# Direct controls
+
+`direct_controls.h` lets objects expose plain values (not modulated
+Parameters) for menus, hardware controllers and, later, Session to read and
+edit through one path. It has no Arduino dependency.
+
+- `DirectControlHost`: an object with editable values, e.g. a pattern. Lists
+  its controls by index or key and names itself with
+  `get_direct_control_host_label()` (e.g. "Kick").
+- `DirectControl`: describes one value. A single static instance is shared by
+  every host; every call takes the host. Values pass as `double`, which holds
+  any 32-bit integer or float exactly.
+- `TypedDirectControl<Host, Value>`: subclass this. Implement typed
+  get/set/min/max (and `step_value` for non-integers); `set()` rejects
+  out-of-range, NaN and fractional-for-integer values before narrowing.
+  Ranges are virtual and receive the host, so a maximum can follow e.g. the
+  time signature. Override `format_value()` for units or names.
+
+An optional `group` label keeps related controls together when a consumer
+spreads them over banks; list each group's controls contiguously. Hosts must
+inherit `DirectControlHost` non-virtually. See `EuclidianPattern` in seqlib
+for a real example; `test/direct_controls_host_test.py` covers the contract.
+
 ## Retained warnings
 
 `Warn_printf`, `Warn_print`, and `Warn_println` emit text through the same
