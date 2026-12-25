@@ -202,4 +202,9 @@ The host tests and the direct controls example run on every push (see `.github/w
 
 # Licence
 
-Not yet chosen. Until a `LICENSE` file is added, all rights are reserved by the author.
+Copyright (c) Tristan Rowley.
+
+Licensed under the [Mozilla Public License 2.0](LICENSE). In short: you can use this library in
+any project, open or closed, commercial or not. If you distribute a modified version of this
+library's own files (for example in firmware for a product you sell), you must make those modified
+files available under the same licence. Your own code that uses the library stays yours.
