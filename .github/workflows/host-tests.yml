@@ -1,0 +1,22 @@
+name: Host tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Serial output and warning log
+        run: python test/serial_output_host_test.py
+      - name: Direct controls
+        run: python test/direct_controls_host_test.py
+      - name: Build and run the direct controls example
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Iinclude examples/direct_controls_host/main.cpp -o direct_controls
+          ./direct_controls
