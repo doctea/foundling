@@ -1,3 +1,62 @@
+# foundling
+
+Small shared building blocks used across the doctea Arduino music libraries
+([midihelpers](https://github.com/doctea/midihelpers), [parameters](https://github.com/doctea/parameters),
+[seqlib](https://github.com/doctea/seqlib), [mymenu](https://github.com/doctea/mymenu),
+[saveloadlib](https://github.com/doctea/saveloadlib)) and the firmware built on them.
+It sits at the bottom of the dependency tree and has no dependencies of its own.
+
+| Header | What it gives you |
+|---|---|
+| `GenericList.h` | `GenericList<T>`, a small flat-array list, mainly for pointers. Uses less RAM than a linked list. |
+| `shared_debug.h` | `Serial_print*`, `Debug_print*`, `Warn_print*` and `Serial_flush` macros that compile away cleanly and can be routed through a multicore-safe queue |
+| `serial_output.h` | The queue behind those macros, plus `SerialPacket` for framing binary data (used by mymenu's remote viewer) |
+| `warning_log.h` | Keeps the most recent warnings in RAM so they can be read back later, e.g. on a menu page |
+| `direct_controls.h` | A way for objects to expose plain editable values to menus and hardware controllers through one interface. No Arduino dependency. |
+
+Runs on Teensy 4.x and RP2040/RP2350. `GenericList.h` and `direct_controls.h` also build on a desktop compiler.
+
+## Installing
+
+PlatformIO:
+
+```ini
+lib_deps =
+    https://github.com/doctea/foundling
+```
+
+Arduino IDE: download this repository as a zip and use *Sketch → Include Library → Add .ZIP Library*.
+
+## Build flags
+
+All optional. Define them for the whole project (e.g. `build_flags` in `platformio.ini`) so
+every translation unit agrees.
+
+| Flag | Effect |
+|---|---|
+| `ENABLE_SERIAL_OUTPUT_QUEUE` | Route the print macros through `foundling::serial_output()` instead of `Serial` directly |
+| `FOUNDLING_SERIAL_QUEUE_CAPACITY` | Size of the text queue in bytes (default 2048) |
+| `ENABLE_DEBUG_SERIAL` | Make `Debug_print*` print. Without it they compile to nothing. |
+| `ENABLE_WARNING_LOG` | Keep recent `Warn_printf` messages in RAM |
+| `FOUNDLING_WARNING_LOG_CAPACITY`, `FOUNDLING_WARNING_MESSAGE_SIZE` | Warning log size (default 8 entries of 96 bytes) |
+
+# GenericList
+
+```cpp
+#include <GenericList.h>
+
+GenericList<Page*> pages;
+pages.add(new Page("Clock"));
+pages.add(0, new Page("Home"));       // insert at position 0
+for (Page *page : pages) page->draw();
+pages.remove(1);
+```
+
+`add()`, `add(position, item)`, `get()`, `operator[]`, `size()`, `empty()`, `remove()`, `clear()`,
+`shrink_to_fit()`, and range-for via `begin()`/`end()`. `get()` returns `nullptr` when the index is
+out of range, so use it with pointer types. Lists can't be copied. Allocation uses
+`new (std::nothrow)`: if the list can't grow, `add()` does nothing rather than crashing.
+
 # Shared serial output
 
 `shared_debug.h` provides the existing `Serial_print`, `Serial_println`,
@@ -117,14 +176,30 @@ Use `foundling::warning_log().size()` and `read(index, buffer)` (oldest first,
 with a `char[foundling::WarningLog::MESSAGE_SIZE]` buffer) to retrieve copies.
 The log is volatile; it isn't replayed on connection or written to flash.
 
-## Tests
+# Tests
 
-Run the host behavior test with Python:
+The host tests compile small C++ programs against the headers and run them:
 
-```powershell
-python .\test\serial_output_host_test.py
+```sh
+python test/serial_output_host_test.py
+python test/direct_controls_host_test.py
 ```
 
 On Windows it uses Visual Studio's `vcvars64.bat` (override its path with
 `VCVARS64`). Elsewhere it uses `CXX` or `g++`. All generated files are kept in
 a temporary test directory and removed afterward.
+
+# Examples
+
+- [`examples/direct_controls_host`](examples/direct_controls_host): a pattern-like object exposing
+  two controls, edited through the generic interface. Builds on a desktop compiler:
+  `g++ -std=c++17 -Iinclude examples/direct_controls_host/main.cpp && ./a.out`
+- [`examples/serial_output`](examples/serial_output): an Arduino sketch using the print macros,
+  the queue, a retained warning and `SerialPacket`. Build it with `-DENABLE_SERIAL_OUTPUT_QUEUE
+  -DENABLE_WARNING_LOG -DENABLE_DEBUG_SERIAL`.
+
+The host tests and the direct controls example run on every push (see `.github/workflows/host-tests.yml`).
+
+# Licence
+
+Not yet chosen. Until a `LICENSE` file is added, all rights are reserved by the author.
