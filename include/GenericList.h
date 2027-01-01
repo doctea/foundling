@@ -4,7 +4,8 @@
 #include <stdint.h>
 #include <new>
 
-// Lightweight flat-array list template for generic pointers (pages, groups, outputs, etc).
+// Lightweight flat-array list template for pointers and small values (pages, outputs, options, messages, etc).
+// T needs a default constructor and assignment.  add() can move the array, so do not add while iterating.
 // Replaces LinkedList<T*> for small, frequently-allocated collections.
 // Supports insertion at arbitrary positions.
 // Saves ~16 bytes per item (vs 8-byte ListNode + 8-byte malloc overhead for pointer).
@@ -65,8 +66,9 @@ public:
         }
     }
 
+    // Returns a copy; out of range gives a default T (nullptr for pointers)
     T get(int idx) const {
-        if (idx < 0 || idx >= (int)_count) return nullptr;
+        if (idx < 0 || idx >= (int)_count) return T();
         return _items[idx];
     }
 
